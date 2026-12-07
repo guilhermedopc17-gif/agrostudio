@@ -112,7 +112,7 @@ header.top { display: flex; align-items: baseline; justify-content: space-betwee
 
 /* panels */
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 14px; min-width: 0; }
-.panel + .panel { margin-top: 16px; }
+section[aria-label="Ajustes"] { display: grid; gap: 16px; min-width: 0; }
 h2 { font: 700 20px/1 var(--display); letter-spacing: .06em; text-transform: uppercase; margin: 0; }
 h2 small { font: 500 13px/1 var(--body); letter-spacing: 0; text-transform: none; color: var(--muted); margin-left: 8px; }
 
@@ -170,7 +170,23 @@ button.btn.small { min-height: 38px; padding: 9px 12px; font-size: 14px; }
 .sheet .box { background: var(--surface); border-radius: 12px; padding: 16px; max-width: 560px; width: 100%; max-height: 92vh; overflow: auto; display: grid; gap: 12px; }
 .sheet img { width: 100%; height: auto; border-radius: 8px; display: block; -webkit-touch-callout: default; }
 .sheet p { margin: 0; }
-</style>
+
+button:disabled { opacity: .45; cursor: default; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 4px; margin-bottom: 16px; }
+.tab { font: 700 17px/1 var(--display); letter-spacing: .06em; text-transform: uppercase; padding: 13px 10px; border: 0; border-radius: 7px; background: none; color: var(--muted); cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
+.cstage { --w: 1; --h: 1; position: relative; aspect-ratio: var(--w) / var(--h); width: min(100%, calc(68vh * var(--w) / var(--h))); margin-inline: auto; background: var(--stage); border-radius: 10px; overflow: hidden; }
+.cstage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.lchips { display: flex; gap: 8px; flex-wrap: wrap; }
+.lchip { width: 58px; height: 58px; padding: 4px; border-radius: 8px; border: 2px solid var(--line); background: var(--bg); cursor: pointer; }
+.lchip canvas { width: 100%; height: 100%; display: block; }
+.lchip[aria-pressed="true"] { border-color: var(--accent); }
+.swatches { display: flex; gap: 10px; flex-wrap: wrap; padding-top: 2px; }
+.sw { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--line); cursor: pointer; padding: 0; }
+.sw[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 2px; }
+.muted { color: var(--muted); font-weight: 400; }
+.slotbox { gap: 10px; border-top: 1px solid var(--line); padding-top: 14px; }
+
 
 <style>html{color-scheme:light dark}body{margin:0}</style>
 </head>
@@ -180,6 +196,11 @@ button.btn.small { min-height: 38px; padding: 9px 12px; font-size: 14px; }
     <h1 class="brand">Agro<b>Studio</b></h1>
     <p class="tag">Edite as fotos da lavoura direto do celular.</p>
   </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" id="tabEdit" role="tab" aria-selected="true" type="button">Editar foto</button>
+    <button class="tab" id="tabCollage" role="tab" aria-selected="false" type="button">Colagem</button>
+  </div>
 
   <main class="grid">
     <section class="stagecol" aria-label="Foto">
@@ -200,9 +221,47 @@ button.btn.small { min-height: 38px; padding: 9px 12px; font-size: 14px; }
         </button>
       </div>
       <p class="hint" id="hint">Escolha uma foto para começar. Os filtros aparecem aqui embaixo.</p>
+      <div id="collageWrap" hidden>
+        <div class="cstage" id="cstage"><canvas id="collage" width="1080" height="1080"></canvas></div>
+        <p class="hint">Toque num quadro para escolher a foto. Arraste a foto dentro do quadro para ajustar.</p>
+      </div>
     </section>
 
     <section aria-label="Ajustes">
+      <div class="panel" id="collagePanel" hidden>
+        <h2>Colagem</h2>
+        <div class="field">
+          <label id="lchipsLabel">Modelo</label>
+          <div class="lchips" id="lchips" role="group" aria-labelledby="lchipsLabel"></div>
+        </div>
+        <div class="two">
+          <div class="field">
+            <label for="cfmt">Formato</label>
+            <select id="cfmt">
+              <option value="1:1">Quadrado (feed)</option>
+              <option value="4:5">Retrato 4:5 (feed)</option>
+              <option value="9:16">Story 9:16</option>
+            </select>
+          </div>
+          <div class="field">
+            <label id="swLabel">Fundo</label>
+            <div class="swatches" id="swatches" role="group" aria-labelledby="swLabel"></div>
+          </div>
+        </div>
+        <div class="sliders">
+          <div class="srow"><label for="c-gap">Espaço entre fotos</label><output id="c-gap-out" for="c-gap">14</output><input type="range" id="c-gap" min="0" max="60" step="1" value="14"></div>
+          <div class="srow"><label for="c-radius">Cantos arredondados</label><output id="c-radius-out" for="c-radius">0</output><input type="range" id="c-radius" min="0" max="60" step="1" value="0"></div>
+        </div>
+        <div class="field slotbox">
+          <label>Foto selecionada <span id="slotInfo" class="muted">(toque em uma foto)</span></label>
+          <div class="srow"><label for="c-zoom">Zoom</label><output id="c-zoom-out" for="c-zoom">100</output><input type="range" id="c-zoom" min="1" max="3" step="0.01" value="1" disabled></div>
+          <div class="logo-row">
+            <button class="btn small" type="button" id="slotSwap" disabled>Trocar foto</button>
+            <button class="btn small" type="button" id="slotDel" disabled>Remover</button>
+          </div>
+        </div>
+      </div>
+
       <div class="panel">
         <h2>Filtros do campo <small id="presetName"></small></h2>
         <div class="chips" id="chips"></div>
@@ -247,6 +306,7 @@ button.btn.small { min-height: 38px; padding: 9px 12px; font-size: 14px; }
 
 <input type="file" id="fileIn" accept="image/*" hidden>
 <input type="file" id="logoIn" accept="image/*" hidden>
+<input type="file" id="collageIn" accept="image/*" multiple hidden>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <div class="sheet" id="sheet" hidden>
   <div class="box">
@@ -407,6 +467,7 @@ button.btn.small { min-height: 38px; padding: 9px 12px; font-size: 14px; }
   /* ---------- render ---------- */
   function draw() {
     raf = 0;
+    if (mode === 'collage') { drawCollage(false); return; }
     if (!prep) return;
     actx.putImageData(applyFx(prep, params), 0, 0);
     drawOverlays(actx, prep.w, prep.h);
@@ -431,10 +492,20 @@ button.btn.small { min-height: 38px; padding: 9px 12px; font-size: 14px; }
     var pr = PRESETS.filter(function (p) { return p.id === id; })[0];
     params = Object.assign({}, DEFAULTS, pr.p);
     activeId = id;
-    syncUI(); schedule();
+    syncUI(); procDirty = true; schedule();
   }
 
   /* ---------- source image ---------- */
+  function makeThumbs(cv) {
+    var t = document.createElement('canvas'); t.width = t.height = 96;
+    var side = Math.min(cv.width, cv.height);
+    t.getContext('2d').drawImage(cv, (cv.width - side) / 2, (cv.height - side) / 2, side, side, 0, 0, 96, 96);
+    thumbPrep = prepare(t);
+    PRESETS.forEach(function (p) {
+      chipCvs[p.id].getContext('2d').putImageData(applyFx(thumbPrep, Object.assign({}, DEFAULTS, p.p)), 0, 0);
+    });
+  }
+
   function setSource(drawable, w, h, sample) {
     var sc = Math.min(1, MAXSIDE / Math.max(w, h));
     var cw = Math.max(1, Math.round(w * sc)), ch = Math.max(1, Math.round(h * sc));
@@ -447,14 +518,7 @@ button.btn.small { min-height: 38px; padding: 9px 12px; font-size: 14px; }
     stage.style.setProperty('--w', cw);
     stage.style.setProperty('--h', ch);
     prep = prepare(cv0);
-    // thumbnails: centered square crop
-    var t = document.createElement('canvas'); t.width = t.height = 96;
-    var side = Math.min(cw, ch);
-    t.getContext('2d').drawImage(cv0, (cw - side) / 2, (ch - side) / 2, side, side, 0, 0, 96, 96);
-    thumbPrep = prepare(t);
-    PRESETS.forEach(function (p) {
-      chipCvs[p.id].getContext('2d').putImageData(applyFx(thumbPrep, Object.assign({}, DEFAULTS, p.p)), 0, 0);
-    });
+    makeThumbs(cv0);
     stage.classList.remove('empty');
     $('#swap').textContent = 'Trocar foto';
     $('#hint').textContent = 'Arraste a linha para comparar antes e depois.';
@@ -501,7 +565,7 @@ button.btn.small { min-height: 38px; padding: 9px 12px; font-size: 14px; }
         params[s[0]] = parseFloat(inp.value);
         if (activeId) { activeId = null; PRESETS.forEach(function (p) { chipEls[p.id].setAttribute('aria-pressed', 'false'); }); $('#afterLabel').textContent = 'Depois · Personalizado'; $('#presetName').textContent = 'personalizado'; }
         out.textContent = Math.round(params[s[0]] * 100);
-        schedule();
+        procDirty = true; schedule();
       });
       row.appendChild(lb); row.appendChild(out); row.appendChild(inp);
       box.appendChild(row);
@@ -534,7 +598,9 @@ button.btn.small { min-height: 38px; padding: 9px 12px; font-size: 14px; }
   });
 
   /* ---------- actions ---------- */
-  $('#swap').addEventListener('click', function () { $('#fileIn').click(); });
+  $('#swap').addEventListener('click', function () {
+    if (mode === 'collage') { pendingSlot = -1; $('#collageIn').click(); } else { $('#fileIn').click(); }
+  });
   $('#emptyBtn').addEventListener('click', function () { $('#fileIn').click(); });
   $('#fileIn').addEventListener('change', function (e) { loadFile(e.target.files[0]); e.target.value = ''; });
   $('#logoBtn').addEventListener('click', function () { $('#logoIn').click(); });
@@ -554,12 +620,22 @@ button.btn.small { min-height: 38px; padding: 9px 12px; font-size: 14px; }
   }
 
   $('#save').addEventListener('click', function () {
-    if (!prep) { toast('Escolha uma foto primeiro.'); return; }
-    if (raf) { cancelAnimationFrame(raf); draw(); }
-    afterCv.toBlob(function (blob) {
+    var target, colagem = mode === 'collage';
+    if (colagem) {
+      var any = slots.slice(0, layout.cells.length).some(function (sl) { return !!sl; });
+      if (!any) { toast('Adicione ao menos uma foto na colagem.'); return; }
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      drawCollage(true);
+      target = collageCv;
+    } else {
+      if (!prep) { toast('Escolha uma foto primeiro.'); return; }
+      if (raf) { cancelAnimationFrame(raf); draw(); }
+      target = afterCv;
+    }
+    target.toBlob(function (blob) {
       if (!blob) { toast('Não consegui gerar a foto.'); return; }
       var base = slug($('#farm').value) || 'foto';
-      var fname = 'agrostudio-' + base + '.jpg';
+      var fname = (colagem ? 'agrostudio-colagem-' : 'agrostudio-') + base + '.jpg';
       if (!downloads) { showFallback(blob); return; }
       downloads.save({ filename: fname, data: blob }).then(function () {
         toast('Foto salva');
@@ -569,10 +645,222 @@ button.btn.small { min-height: 38px; padding: 9px 12px; font-size: 14px; }
         showFallback(blob);
       });
     }, 'image/jpeg', 0.92);
+    if (colagem) schedule();
   });
+
+
+  /* ---------- collage ---------- */
+  var mode = 'edit';
+  var SLOTMAX = 900;
+  var FORMATS = { '1:1': [1080, 1080], '4:5': [1080, 1350], '9:16': [1080, 1920] };
+  var LAYOUTS = [
+    { id: '2h', cells: [[0, 0, 0.5, 1], [0.5, 0, 0.5, 1]] },
+    { id: '2v', cells: [[0, 0, 1, 0.5], [0, 0.5, 1, 0.5]] },
+    { id: '3a', cells: [[0, 0, 0.6, 1], [0.6, 0, 0.4, 0.5], [0.6, 0.5, 0.4, 0.5]] },
+    { id: '3b', cells: [[0, 0, 1, 0.6], [0, 0.6, 0.5, 0.4], [0.5, 0.6, 0.5, 0.4]] },
+    { id: '4', cells: [[0, 0, 0.5, 0.5], [0.5, 0, 0.5, 0.5], [0, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5]] },
+    { id: '6', cells: [[0, 0, 0.5, 1 / 3], [0.5, 0, 0.5, 1 / 3], [0, 1 / 3, 0.5, 1 / 3], [0.5, 1 / 3, 0.5, 1 / 3], [0, 2 / 3, 0.5, 1 / 3], [0.5, 2 / 3, 0.5, 1 / 3]] }
+  ];
+  var BGS = [['#0e130c', 'Escuro'], ['#f7f9f1', 'Claro'], ['#2e6a2a', 'Verde'], ['#d49a0c', 'Dourado']];
+  var layout = LAYOUTS[4], fmt = '1:1', gap = 14, radius = 0, bg = BGS[0][0];
+  var slots = [null, null, null, null, null, null];
+  var active = -1, pendingSlot = -1, procDirty = true;
+  var collageCv = $('#collage'), cctx = collageCv.getContext('2d'), cstage = $('#cstage');
+  var lchipEls = {}, swEls = {}, drag = null;
+
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+
+  function cellRects() {
+    var d = FORMATS[fmt], W = d[0], H = d[1], g = gap / 2, aw = W - gap, ah = H - gap;
+    return layout.cells.map(function (c) {
+      return [g + c[0] * aw + g, g + c[1] * ah + g, c[2] * aw - gap, c[3] * ah - gap];
+    });
+  }
+
+  function pathRound(c, x, y, w, h, r) {
+    c.beginPath();
+    if (r > 0 && c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h);
+  }
+
+  function processSlots() {
+    slots.slice(0, layout.cells.length).forEach(function (sl) {
+      if (!sl) return;
+      if (!sl.proc) { sl.proc = document.createElement('canvas'); sl.proc.width = sl.prep.w; sl.proc.height = sl.prep.h; }
+      sl.proc.getContext('2d').putImageData(applyFx(sl.prep, params), 0, 0);
+    });
+    procDirty = false;
+  }
+
+  function drawCollage(exporting) {
+    var d = FORMATS[fmt], W = d[0], H = d[1];
+    if (collageCv.width !== W || collageCv.height !== H) { collageCv.width = W; collageCv.height = H; }
+    cstage.style.setProperty('--w', W); cstage.style.setProperty('--h', H);
+    if (procDirty) processSlots();
+    cctx.fillStyle = bg; cctx.fillRect(0, 0, W, H);
+    cellRects().forEach(function (r, i) {
+      var sl = slots[i];
+      cctx.save();
+      pathRound(cctx, r[0], r[1], r[2], r[3], radius);
+      cctx.clip();
+      if (sl) {
+        var iw = sl.prep.w, ih = sl.prep.h;
+        var sc = Math.max(r[2] / iw, r[3] / ih) * sl.z;
+        var sw = r[2] / sc, sh = r[3] / sc;
+        var sx = (iw - sw) * (0.5 + 0.5 * sl.ox), sy = (ih - sh) * (0.5 + 0.5 * sl.oy);
+        cctx.drawImage(sl.proc, sx, sy, sw, sh, r[0], r[1], r[2], r[3]);
+      } else if (!exporting) {
+        cctx.fillStyle = 'rgba(120,135,105,.30)'; cctx.fillRect(r[0], r[1], r[2], r[3]);
+        var cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2, k = Math.min(r[2], r[3]) * 0.1;
+        cctx.strokeStyle = 'rgba(120,135,105,.95)'; cctx.lineWidth = Math.max(4, k * 0.35); cctx.lineCap = 'round';
+        cctx.beginPath(); cctx.moveTo(cx - k, cy); cctx.lineTo(cx + k, cy); cctx.moveTo(cx, cy - k); cctx.lineTo(cx, cy + k); cctx.stroke();
+      }
+      cctx.restore();
+      if (!exporting && i === active && sl) {
+        pathRound(cctx, r[0], r[1], r[2], r[3], radius);
+        cctx.strokeStyle = '#f2b632'; cctx.lineWidth = 6; cctx.stroke();
+      }
+    });
+    drawOverlays(cctx, W, H);
+  }
+
+  function updateCollageUI() {
+    var n = layout.cells.length, sl = (active >= 0 && active < n) ? slots[active] : null;
+    $('#slotInfo').textContent = sl ? '(quadro ' + (active + 1) + ')' : '(toque em uma foto)';
+    $('#c-zoom').disabled = !sl; $('#slotSwap').disabled = !sl; $('#slotDel').disabled = !sl;
+    if (sl) { $('#c-zoom').value = sl.z; $('#c-zoom-out').textContent = Math.round(sl.z * 100); }
+    LAYOUTS.forEach(function (L) { lchipEls[L.id].setAttribute('aria-pressed', String(L === layout)); });
+    BGS.forEach(function (b) { swEls[b[0]].setAttribute('aria-pressed', String(b[0] === bg)); });
+  }
+
+  function setActive(i) { active = i; updateCollageUI(); schedule(); }
+
+  function addToSlot(file, idx) {
+    return new Promise(function (resolve) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var sc = Math.min(1, SLOTMAX / Math.max(img.naturalWidth, img.naturalHeight));
+        var c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.naturalWidth * sc)); c.height = Math.max(1, Math.round(img.naturalHeight * sc));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        if (!thumbPrep) makeThumbs(c);
+        slots[idx] = { prep: prepare(c), proc: null, ox: 0, oy: 0, z: 1 };
+        URL.revokeObjectURL(url); resolve(true);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); resolve(false); };
+      img.src = url;
+    });
+  }
+
+  function toCanvas(e) {
+    var r = collageCv.getBoundingClientRect();
+    return { x: (e.clientX - r.left) / r.width * collageCv.width, y: (e.clientY - r.top) / r.height * collageCv.height };
+  }
+  function hitSlot(pt) {
+    var rs = cellRects();
+    for (var i = 0; i < rs.length; i++) {
+      if (pt.x >= rs[i][0] && pt.x <= rs[i][0] + rs[i][2] && pt.y >= rs[i][1] && pt.y <= rs[i][1] + rs[i][3]) return i;
+    }
+    return -1;
+  }
+
+  function setMode(m) {
+    mode = m;
+    $('#tabEdit').setAttribute('aria-selected', String(m === 'edit'));
+    $('#tabCollage').setAttribute('aria-selected', String(m === 'collage'));
+    $('#stage').hidden = m !== 'edit';
+    $('#hint').hidden = m !== 'edit';
+    $('#collageWrap').hidden = m !== 'collage';
+    $('#collagePanel').hidden = m !== 'collage';
+    $('#swap').textContent = m === 'collage' ? 'Adicionar fotos' : (prep ? 'Trocar foto' : 'Escolher foto');
+    if (m === 'collage') { procDirty = true; updateCollageUI(); }
+    schedule();
+  }
+
+  function buildCollage() {
+    var lc = $('#lchips');
+    LAYOUTS.forEach(function (L) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'lchip'; b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', 'Modelo com ' + L.cells.length + ' fotos');
+      var cv = document.createElement('canvas'); cv.width = cv.height = 48;
+      var x = cv.getContext('2d'); x.fillStyle = 'rgba(120,135,105,.95)';
+      L.cells.forEach(function (c) { x.fillRect(3 + c[0] * 42 + 1.5, 3 + c[1] * 42 + 1.5, c[2] * 42 - 3, c[3] * 42 - 3); });
+      b.appendChild(cv);
+      b.addEventListener('click', function () {
+        layout = L;
+        if (active >= L.cells.length) active = -1;
+        procDirty = true; updateCollageUI(); schedule();
+      });
+      lc.appendChild(b); lchipEls[L.id] = b;
+    });
+    var sw = $('#swatches');
+    BGS.forEach(function (b) {
+      var el = document.createElement('button');
+      el.type = 'button'; el.className = 'sw'; el.style.background = b[0]; el.setAttribute('aria-label', 'Fundo ' + b[1]); el.setAttribute('aria-pressed', 'false');
+      el.addEventListener('click', function () { bg = b[0]; updateCollageUI(); schedule(); });
+      sw.appendChild(el); swEls[b[0]] = el;
+    });
+    $('#cfmt').addEventListener('change', function (e) { fmt = e.target.value; schedule(); });
+    $('#c-gap').addEventListener('input', function (e) { gap = parseFloat(e.target.value); $('#c-gap-out').textContent = gap; schedule(); });
+    $('#c-radius').addEventListener('input', function (e) { radius = parseFloat(e.target.value); $('#c-radius-out').textContent = radius; schedule(); });
+    $('#c-zoom').addEventListener('input', function (e) {
+      var sl = slots[active]; if (!sl) return;
+      sl.z = parseFloat(e.target.value); $('#c-zoom-out').textContent = Math.round(sl.z * 100); schedule();
+    });
+    $('#slotSwap').addEventListener('click', function () { pendingSlot = active; $('#collageIn').click(); });
+    $('#slotDel').addEventListener('click', function () { if (active >= 0) { slots[active] = null; updateCollageUI(); schedule(); } });
+    $('#collageIn').addEventListener('change', function (e) {
+      var files = Array.prototype.slice.call(e.target.files || []); e.target.value = '';
+      if (!files.length) return;
+      var n = layout.cells.length, targets = [], i;
+      if (pendingSlot >= 0 && pendingSlot < n) targets.push(pendingSlot);
+      for (i = 0; i < n; i++) if (!slots[i] && targets.indexOf(i) < 0) targets.push(i);
+      pendingSlot = -1;
+      var jobs = files.slice(0, targets.length).map(function (f, k) { return addToSlot(f, targets[k]); });
+      Promise.all(jobs).then(function (res) {
+        if (res.some(function (ok) { return !ok; })) toast('Uma das fotos não abriu.');
+        if (files.length > targets.length) toast('Esse modelo tem só ' + n + ' espaços.');
+        procDirty = true;
+        if (targets.length && slots[targets[0]]) active = targets[0];
+        updateCollageUI(); schedule();
+      });
+    });
+    collageCv.addEventListener('pointerdown', function (e) {
+      var pt = toCanvas(e), idx = hitSlot(pt);
+      if (idx < 0) return;
+      drag = { idx: idx, x: e.clientX, y: e.clientY, lx: pt.x, ly: pt.y, moved: false };
+      try { collageCv.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    collageCv.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      if (!drag.moved && Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) < 6) return;
+      var sl = slots[drag.idx];
+      if (!sl) return;
+      if (!drag.moved) { drag.moved = true; active = drag.idx; updateCollageUI(); }
+      var pt = toCanvas(e), mx = pt.x - drag.lx, my = pt.y - drag.ly;
+      drag.lx = pt.x; drag.ly = pt.y;
+      var r = cellRects()[drag.idx], iw = sl.prep.w, ih = sl.prep.h;
+      var sc = Math.max(r[2] / iw, r[3] / ih) * sl.z, sw = r[2] / sc, sh = r[3] / sc;
+      if (iw - sw > 0.5) sl.ox = clamp(sl.ox - mx / sc / ((iw - sw) / 2), -1, 1);
+      if (ih - sh > 0.5) sl.oy = clamp(sl.oy - my / sc / ((ih - sh) / 2), -1, 1);
+      schedule();
+    });
+    function endCollageDrag() {
+      if (!drag) return;
+      var d = drag; drag = null;
+      if (d.moved) return;
+      if (slots[d.idx]) setActive(d.idx);
+      else { pendingSlot = d.idx; $('#collageIn').click(); }
+    }
+    collageCv.addEventListener('pointerup', endCollageDrag);
+    collageCv.addEventListener('pointercancel', function () { drag = null; });
+    $('#tabEdit').addEventListener('click', function () { setMode('edit'); });
+    $('#tabCollage').addEventListener('click', function () { setMode('collage'); });
+    updateCollageUI();
+  }
 
   /* ---------- start ---------- */
   build();
+  buildCollage();
   setPos(50);
   syncUI();
   applyPreset('natural');
