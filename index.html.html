@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AgroStudio</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+/* Layout: a photo stage with a before/after divider on top, a strip of field filters under it, fine controls and the farm mark below; two columns on wide screens, save bar pinned at the bottom. */
+:root {
+  --bg: #edf0e6;
+  --surface: #f7f9f1;
+  --ink: #18200f;
+  --muted: #56624b;
+  --line: #cdd5c0;
+  --accent: #2e6a2a;
+  --on-accent: #ffffff;
+  --sun: #d49a0c;
+  --stage: #0c110a;
+  --display: "Barlow Condensed", "Arial Narrow", Impact, sans-serif;
+  --body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e130c;
+    --surface: #171d14;
+    --ink: #eaf0e0;
+    --muted: #98a58b;
+    --line: #2a3325;
+    --accent: #8ad65c;
+    --on-accent: #0d1a07;
+    --sun: #f2b632;
+    --stage: #070a06;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e130c;
+  --surface: #171d14;
+  --ink: #eaf0e0;
+  --muted: #98a58b;
+  --line: #2a3325;
+  --accent: #8ad65c;
+  --on-accent: #0d1a07;
+  --sun: #f2b632;
+  --stage: #070a06;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 15px/1.45 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0;
+}
+.wrap { max-width: 1100px; margin: 0 auto; }
+
+header.top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-block: 18px 12px; flex-wrap: wrap; }
+.brand { font: 700 30px/1 var(--display); letter-spacing: .04em; text-transform: uppercase; margin: 0; }
+.brand b { color: var(--accent); font-weight: 700; }
+.tag { margin: 0; color: var(--muted); font-size: 14px; }
+
+.grid { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 880px) { .grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; } .stagecol { position: sticky; top: 12px; } }
+
+/* stage */
+.stage {
+  --pos: 50%;
+  --ratio: 4 / 3;
+  position: relative;
+  aspect-ratio: var(--ratio);
+  width: min(100%, calc(68vh * (var(--w, 4) / var(--h, 3))));
+  margin-inline: auto;
+  background: var(--stage);
+  border-radius: 10px;
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: ew-resize;
+}
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#before { clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
+.pill {
+  position: absolute; top: 10px; padding: 5px 11px; border-radius: 999px;
+  font: 700 13px/1 var(--display); letter-spacing: .08em; text-transform: uppercase;
+  background: rgba(10, 14, 8, .72); color: #f3f6ec; pointer-events: none; max-width: 48%;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.pill.l { left: 10px; }
+.pill.r { right: 10px; color: #f6c453; }
+.divider { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 3px; margin-left: -1.5px; background: var(--sun); }
+.knob {
+  position: absolute; top: 50%; left: var(--pos); width: 46px; height: 46px; margin: -23px 0 0 -23px;
+  border-radius: 50%; background: var(--sun); color: #1b1303; display: grid; place-items: center;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .45); border: 0; padding: 0; cursor: ew-resize;
+}
+.knob:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.knob svg { width: 22px; height: 22px; }
+.hint { margin: 10px 0 0; color: var(--muted); font-size: 13px; text-align: center; }
+.hint[hidden] { display: none; }
+.stage.empty { cursor: default; }
+.stage.empty .pill, .stage.empty .divider, .stage.empty .knob, .stage.empty canvas { display: none; }
+.emptybox { display: none; }
+.stage.empty .emptybox { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; text-align: center; padding: 20px; color: #e3ead8; }
+.emptybox p { margin: 0; font-size: 14px; max-width: 30ch; color: #b9c5ab; }
+.emptybox .big { font: 700 24px/1 var(--display); letter-spacing: .06em; text-transform: uppercase; }
+
+/* panels */
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 14px; min-width: 0; }
+.panel + .panel { margin-top: 16px; }
+h2 { font: 700 20px/1 var(--display); letter-spacing: .06em; text-transform: uppercase; margin: 0; }
+h2 small { font: 500 13px/1 var(--body); letter-spacing: 0; text-transform: none; color: var(--muted); margin-left: 8px; }
+
+.chips { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x proximity; margin-inline: -4px; padding-inline: 4px; }
+.chip {
+  flex: 0 0 84px; scroll-snap-align: start; display: grid; gap: 6px; justify-items: center;
+  background: none; border: 0; padding: 4px; border-radius: 10px; color: var(--ink); font: 600 13px/1.15 var(--body); cursor: pointer;
+}
+.chip canvas { width: 76px; height: 76px; border-radius: 8px; display: block; border: 2px solid transparent; background: var(--stage); }
+.chip span { text-align: center; min-height: 2.3em; }
+.chip[aria-pressed="true"] canvas { border-color: var(--accent); }
+.chip[aria-pressed="true"] span { color: var(--accent); }
+
+.sliders { display: grid; gap: 12px 22px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 560px) and (max-width: 879px) { .sliders { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.srow { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: baseline; min-width: 0; }
+.srow label { font-weight: 600; font-size: 14px; }
+.srow output { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; }
+.srow input[type=range] { grid-column: 1 / -1; width: 100%; margin: 4px 0 0; accent-color: var(--accent); height: 28px; }
+
+.field { display: grid; gap: 5px; min-width: 0; }
+.field label { font-weight: 600; font-size: 14px; }
+.two { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 420px) { .two { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); } }
+input[type=text], select {
+  width: 100%; min-width: 0; font: 500 16px/1.2 var(--body); color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 8px; padding: 11px 12px;
+}
+.logo-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.logo-row .name { color: var(--muted); font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
+
+button.btn {
+  font: 600 15px/1 var(--body); border-radius: 8px; padding: 13px 16px; cursor: pointer; border: 1px solid var(--line);
+  background: var(--surface); color: var(--ink); min-height: 46px;
+}
+button.btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+button.btn.small { min-height: 38px; padding: 9px 12px; font-size: 14px; }
+
+.actions {
+  position: sticky; bottom: 0; z-index: 5; margin-top: 18px;
+  background: var(--bg); border-top: 1px solid var(--line);
+  padding-top: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 8px;
+}
+
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+  background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-weight: 600; font-size: 14px;
+  max-width: calc(100vw - 32px); z-index: 20;
+}
+.toast[hidden] { display: none; }
+
+.sheet { position: fixed; inset: 0; z-index: 30; background: rgba(5, 8, 4, .86); display: grid; place-items: center; padding: 16px; }
+.sheet[hidden] { display: none; }
+.sheet .box { background: var(--surface); border-radius: 12px; padding: 16px; max-width: 560px; width: 100%; max-height: 92vh; overflow: auto; display: grid; gap: 12px; }
+.sheet img { width: 100%; height: auto; border-radius: 8px; display: block; -webkit-touch-callout: default; }
+.sheet p { margin: 0; }
+</style>
+
+<style>html{color-scheme:light dark}body{margin:0}</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1 class="brand">Agro<b>Studio</b></h1>
+    <p class="tag">Edite as fotos da lavoura direto do celular.</p>
+  </header>
+
+  <main class="grid">
+    <section class="stagecol" aria-label="Foto">
+      <div class="stage empty" id="stage">
+        <canvas id="after"></canvas>
+        <canvas id="before"></canvas>
+        <div class="emptybox">
+          <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          <span class="big">Escolha uma foto</span>
+          <p>Trator, lavoura, colheita ou gado. Ela fica só no seu aparelho.</p>
+          <button class="btn primary" type="button" id="emptyBtn">Escolher foto</button>
+        </div>
+        <span class="pill l">Antes</span>
+        <span class="pill r" id="afterLabel">Depois</span>
+        <div class="divider"></div>
+        <button class="knob" id="knob" type="button" role="slider" aria-label="Comparar antes e depois" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/></svg>
+        </button>
+      </div>
+      <p class="hint" id="hint">Escolha uma foto para começar. Os filtros aparecem aqui embaixo.</p>
+    </section>
+
+    <section aria-label="Ajustes">
+      <div class="panel">
+        <h2>Filtros do campo <small id="presetName"></small></h2>
+        <div class="chips" id="chips"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Ajustes finos</h2>
+        <div class="sliders" id="sliders"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Marca da fazenda</h2>
+        <div class="two">
+          <div class="field">
+            <label for="farm">Nome na foto</label>
+            <input type="text" id="farm" maxlength="40" placeholder="Ex.: Fazenda Boa Safra" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="pos">Posição</label>
+            <select id="pos">
+              <option value="bl">Canto esquerdo</option>
+              <option value="bc">Centro</option>
+              <option value="br">Canto direito</option>
+            </select>
+          </div>
+        </div>
+        <div class="logo-row">
+          <button class="btn small" type="button" id="logoBtn">Adicionar logo</button>
+          <button class="btn small" type="button" id="logoClear" hidden>Tirar logo</button>
+          <span class="name" id="logoName"></span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="actions">
+    <button class="btn" type="button" id="swap">Escolher foto</button>
+    <button class="btn" type="button" id="reset">Zerar</button>
+    <button class="btn primary" type="button" id="save">Salvar foto</button>
+  </div>
+</div>
+
+<input type="file" id="fileIn" accept="image/*" hidden>
+<input type="file" id="logoIn" accept="image/*" hidden>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="sheet" id="sheet" hidden>
+  <div class="box">
+    <p><b>Segure o dedo na foto</b> e escolha <b>Salvar</b> (ou clique com o botão direito no computador).</p>
+    <img id="sheetImg" alt="Foto editada pronta para salvar">
+    <button class="btn" type="button" id="sheetClose">Fechar</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  var MAXSIDE = 1600;
+  var DEFAULTS = { clarity: 0, bright: 0, contrast: 0, sat: 0, warm: 0, green: 0, sky: 0, vig: 0, fade: 0, split: 0 };
+  var SLIDERS = [
+    ['clarity', 'Clareza (HDR) / suave', -0.6, 1.5],
+    ['bright', 'Brilho', -0.5, 0.5],
+    ['contrast', 'Contraste', -0.5, 1],
+    ['sat', 'Cor geral', -1, 1],
+    ['warm', 'Tom quente / frio', -1, 1],
+    ['green', 'Verde da lavoura', -1, 1],
+    ['sky', 'Azul do céu', -1, 1],
+    ['fade', 'Fosco (desbotado)', 0, 1],
+    ['split', 'Tom de cinema', 0, 1],
+    ['vig', 'Cantos escuros', 0, 1]
+  ];
+  var PRESETS = [
+    { id: 'natural', name: 'Natural', p: {} },
+    { id: 'verde', name: 'Safra Verde', p: { sat: 0.15, contrast: 0.12, green: 0.6, clarity: 0.25, sky: 0.2 } },
+    { id: 'aco', name: 'Aço Frio', p: { clarity: 1.1, contrast: 0.25, sat: -0.3, warm: -0.45, bright: -0.12, vig: 0.4, sky: 0.4 } },
+    { id: 'entardecer', name: 'Entardecer', p: { warm: 0.55, contrast: 0.1, sat: 0.2, vig: 0.35, bright: -0.05 } },
+    { id: 'viva', name: 'Lavoura Viva', p: { clarity: 0.5, sat: 0.3, green: 0.5, sky: 0.5, contrast: 0.15 } },
+    { id: 'poeira', name: 'Poeira Dourada', p: { warm: 0.4, contrast: -0.1, sat: -0.1, bright: 0.05, vig: 0.25 } },
+    { id: 'cinema', name: 'Cinema Campo', p: { split: 0.8, contrast: 0.2, sat: 0.1, vig: 0.3, clarity: 0.2 } },
+    { id: 'neblina', name: 'Neblina da Manhã', p: { fade: 0.55, clarity: -0.4, contrast: -0.15, bright: 0.12, warm: 0.1, sat: -0.1 } },
+    { id: 'pb', name: 'P&B Campo', p: { sat: -1, contrast: 0.3, clarity: 0.8, vig: 0.3 } }
+  ];
+
+  var $ = function (s) { return document.querySelector(s); };
+  var stage = $('#stage'), afterCv = $('#after'), beforeCv = $('#before');
+  var actx = afterCv.getContext('2d'), bctx = beforeCv.getContext('2d');
+  var cv0 = document.createElement('canvas');
+  var c0ctx = cv0.getContext('2d', { willReadFrequently: true });
+  var prep = null, thumbPrep = null, raf = 0;
+  var params = Object.assign({}, DEFAULTS);
+  var activeId = 'natural';
+  var logoImg = null, logoLabel = '';
+  var downloads = null;
+  var sliderEls = {}, outEls = {}, chipEls = {}, chipCvs = {};
+  var toastTimer = 0;
+
+  /* ---------- image processing ---------- */
+  function boxBlur(src, w, h, r) {
+    var tmp = new Float32Array(w * h * 3), out = new Uint8ClampedArray(w * h * 4), d = 2 * r + 1;
+    var x, y, c, sum, xx, yy, row;
+    for (y = 0; y < h; y++) {
+      row = y * w;
+      for (c = 0; c < 3; c++) {
+        sum = 0;
+        for (x = -r; x <= r; x++) { xx = Math.min(w - 1, Math.max(0, x)); sum += src[(row + xx) * 4 + c]; }
+        for (x = 0; x < w; x++) {
+          tmp[(row + x) * 3 + c] = sum / d;
+          sum += src[(row + Math.min(w - 1, x + r + 1)) * 4 + c] - src[(row + Math.max(0, x - r)) * 4 + c];
+        }
+      }
+    }
+    for (x = 0; x < w; x++) {
+      for (c = 0; c < 3; c++) {
+        sum = 0;
+        for (y = -r; y <= r; y++) { yy = Math.min(h - 1, Math.max(0, y)); sum += tmp[(yy * w + x) * 3 + c]; }
+        for (y = 0; y < h; y++) {
+          out[(y * w + x) * 4 + c] = sum / d;
+          sum += tmp[(Math.min(h - 1, y + r + 1) * w + x) * 3 + c] - tmp[(Math.max(0, y - r) * w + x) * 3 + c];
+        }
+      }
+    }
+    return out;
+  }
+
+  function prepare(cv) {
+    var w = cv.width, h = cv.height;
+    var src = cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data;
+    return { w: w, h: h, src: src, blur: boxBlur(src, w, h, Math.max(2, Math.round(Math.max(w, h) / 50))) };
+  }
+
+  function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+
+  function applyFx(pr, p) {
+    var w = pr.w, h = pr.h, src = pr.src, blur = pr.blur;
+    var out = new ImageData(w, h), o = out.data;
+    var cl = p.clarity * 1.4, br = 1 + p.bright * 0.8, ct = 1 + p.contrast * 0.9, st = 1 + p.sat;
+    var wm = p.warm * 28, gk = p.green, sk = p.sky, vg = p.vig, fd = p.fade, sp = p.split;
+    var cx = w / 2, cy = h / 2, maxd = Math.sqrt(cx * cx + cy * cy);
+    var x, y, i, r, g, b, lum, gm, sm, f, sT, dx, dy, dd, t, sw, hw;
+    for (y = 0; y < h; y++) {
+      dy = y - cy;
+      for (x = 0; x < w; x++) {
+        i = (y * w + x) * 4;
+        r = src[i]; g = src[i + 1]; b = src[i + 2];
+        if (cl) { r += cl * (r - blur[i]); g += cl * (g - blur[i + 1]); b += cl * (b - blur[i + 2]); }
+        gm = gk ? clamp01((g - (r > b ? r : b)) / 50) : 0;
+        sm = sk ? clamp01((b - (r > g ? r : g)) / 40) : 0;
+        r *= br; g *= br; b *= br;
+        r = (r - 128) * ct + 128; g = (g - 128) * ct + 128; b = (b - 128) * ct + 128;
+        lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        sT = st * (1 + gk * gm * 0.9) * (1 + sk * sm * 0.7);
+        r = lum + (r - lum) * sT; g = lum + (g - lum) * sT; b = lum + (b - lum) * sT;
+        if (sk && sm) { f = 1 - sk * sm * 0.22; r *= f; g *= f; b *= f; }
+        if (gk && gm) { f = 1 - gk * gm * 0.08; r *= f; g *= f; b *= f; }
+        r += wm; g += wm * 0.15; b -= wm;
+        if (fd) { f = 1 - 0.18 * fd; r = r * f + 40 * fd; g = g * f + 40 * fd; b = b * f + 40 * fd; }
+        if (sp) { t = clamp01((0.299 * r + 0.587 * g + 0.114 * b) / 255); sw = 1 - t; hw = t; r += sp * (22 * hw - 22 * sw); g += sp * (8 * hw + 6 * sw); b += sp * (20 * sw - 18 * hw); }
+        if (vg) {
+          dx = x - cx; dd = Math.sqrt(dx * dx + dy * dy) / maxd;
+          f = 1 - vg * Math.pow(dd, 2.2) * 0.9; r *= f; g *= f; b *= f;
+        }
+        o[i] = r; o[i + 1] = g; o[i + 2] = b; o[i + 3] = 255;
+      }
+    }
+    return out;
+  }
+
+  /* ---------- overlays (farm name + logo) ---------- */
+  function drawOverlays(ctx, w, h) {
+    var name = $('#farm').value.trim().toUpperCase();
+    var pos = $('#pos').value;
+    var m = w * 0.04;
+    ctx.save();
+    if (logoImg) {
+      var lw = w * 0.17, lh = lw * (logoImg.naturalHeight / logoImg.naturalWidth);
+      ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = w * 0.01;
+      ctx.drawImage(logoImg, w - m - lw, m, lw, lh);
+      ctx.shadowBlur = 0;
+    }
+    if (name) {
+      var fs = Math.max(18, w * 0.055);
+      var fam = '"Barlow Condensed","Arial Narrow",Impact,sans-serif';
+      ctx.font = '700 ' + fs + 'px ' + fam;
+      while (ctx.measureText(name).width > w * 0.72 && fs > 12) { fs -= 1; ctx.font = '700 ' + fs + 'px ' + fam; }
+      var tw = ctx.measureText(name).width;
+      var tx = pos === 'bl' ? m : pos === 'br' ? w - m - tw : (w - tw) / 2;
+      var ty = h - m;
+      ctx.textBaseline = 'alphabetic';
+      ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = fs * 0.35; ctx.shadowOffsetY = fs * 0.05;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(name, tx, ty);
+      ctx.shadowColor = 'transparent';
+      ctx.fillStyle = '#f2b632';
+      ctx.fillRect(tx, ty - fs * 1.0 - fs * 0.22, Math.min(tw, fs * 2.2), Math.max(3, fs * 0.1));
+    }
+    ctx.restore();
+  }
+
+  /* ---------- render ---------- */
+  function draw() {
+    raf = 0;
+    if (!prep) return;
+    actx.putImageData(applyFx(prep, params), 0, 0);
+    drawOverlays(actx, prep.w, prep.h);
+  }
+  function schedule() { if (!raf) raf = requestAnimationFrame(draw); }
+
+  function curName() {
+    if (!activeId) return 'Personalizado';
+    for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].id === activeId) return PRESETS[i].name;
+    return '';
+  }
+  function syncUI() {
+    SLIDERS.forEach(function (s) {
+      sliderEls[s[0]].value = params[s[0]];
+      outEls[s[0]].textContent = Math.round(params[s[0]] * 100);
+    });
+    PRESETS.forEach(function (p) { chipEls[p.id].setAttribute('aria-pressed', String(p.id === activeId)); });
+    $('#afterLabel').textContent = 'Depois · ' + curName();
+    $('#presetName').textContent = activeId ? '' : 'personalizado';
+  }
+  function applyPreset(id) {
+    var pr = PRESETS.filter(function (p) { return p.id === id; })[0];
+    params = Object.assign({}, DEFAULTS, pr.p);
+    activeId = id;
+    syncUI(); schedule();
+  }
+
+  /* ---------- source image ---------- */
+  function setSource(drawable, w, h, sample) {
+    var sc = Math.min(1, MAXSIDE / Math.max(w, h));
+    var cw = Math.max(1, Math.round(w * sc)), ch = Math.max(1, Math.round(h * sc));
+    cv0.width = cw; cv0.height = ch;
+    c0ctx.drawImage(drawable, 0, 0, cw, ch);
+    afterCv.width = beforeCv.width = cw;
+    afterCv.height = beforeCv.height = ch;
+    bctx.drawImage(cv0, 0, 0);
+    stage.style.setProperty('--ratio', cw + ' / ' + ch);
+    stage.style.setProperty('--w', cw);
+    stage.style.setProperty('--h', ch);
+    prep = prepare(cv0);
+    // thumbnails: centered square crop
+    var t = document.createElement('canvas'); t.width = t.height = 96;
+    var side = Math.min(cw, ch);
+    t.getContext('2d').drawImage(cv0, (cw - side) / 2, (ch - side) / 2, side, side, 0, 0, 96, 96);
+    thumbPrep = prepare(t);
+    PRESETS.forEach(function (p) {
+      chipCvs[p.id].getContext('2d').putImageData(applyFx(thumbPrep, Object.assign({}, DEFAULTS, p.p)), 0, 0);
+    });
+    stage.classList.remove('empty');
+    $('#swap').textContent = 'Trocar foto';
+    $('#hint').textContent = 'Arraste a linha para comparar antes e depois.';
+    schedule();
+  }
+
+  function loadFile(file) {
+    if (!file) return;
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () { setSource(img, img.naturalWidth, img.naturalHeight, false); URL.revokeObjectURL(url); };
+    img.onerror = function () { URL.revokeObjectURL(url); toast('Não consegui abrir essa foto. Tente outra.'); };
+    img.src = url;
+  }
+
+  function loadLogo(file) {
+    if (!file) return;
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () { logoImg = img; logoLabel = file.name; $('#logoName').textContent = file.name; $('#logoClear').hidden = false; $('#logoBtn').textContent = 'Trocar logo'; schedule(); };
+    img.onerror = function () { toast('Não consegui abrir esse logo.'); };
+    img.src = url;
+  }
+
+  /* ---------- UI building ---------- */
+  function build() {
+    var chips = $('#chips');
+    PRESETS.forEach(function (p) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip'; b.setAttribute('aria-pressed', 'false');
+      var cv = document.createElement('canvas'); cv.width = cv.height = 96;
+      var sp = document.createElement('span'); sp.textContent = p.name;
+      b.appendChild(cv); b.appendChild(sp);
+      b.addEventListener('click', function () { applyPreset(p.id); });
+      chips.appendChild(b);
+      chipEls[p.id] = b; chipCvs[p.id] = cv;
+    });
+    var box = $('#sliders');
+    SLIDERS.forEach(function (s) {
+      var row = document.createElement('div'); row.className = 'srow';
+      var lb = document.createElement('label'); lb.htmlFor = 'sl-' + s[0]; lb.textContent = s[1];
+      var out = document.createElement('output'); out.htmlFor = 'sl-' + s[0];
+      var inp = document.createElement('input'); inp.type = 'range'; inp.id = 'sl-' + s[0];
+      inp.min = s[2]; inp.max = s[3]; inp.step = 0.01; inp.value = 0;
+      inp.addEventListener('input', function () {
+        params[s[0]] = parseFloat(inp.value);
+        if (activeId) { activeId = null; PRESETS.forEach(function (p) { chipEls[p.id].setAttribute('aria-pressed', 'false'); }); $('#afterLabel').textContent = 'Depois · Personalizado'; $('#presetName').textContent = 'personalizado'; }
+        out.textContent = Math.round(params[s[0]] * 100);
+        schedule();
+      });
+      row.appendChild(lb); row.appendChild(out); row.appendChild(inp);
+      box.appendChild(row);
+      sliderEls[s[0]] = inp; outEls[s[0]] = out;
+    });
+  }
+
+  function toast(msg) {
+    var t = $('#toast'); t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 2600);
+  }
+
+  /* ---------- before / after divider ---------- */
+  var knob = $('#knob'), dragging = false;
+  function setPos(pct) {
+    pct = Math.max(0, Math.min(100, pct));
+    stage.style.setProperty('--pos', pct + '%');
+    knob.setAttribute('aria-valuenow', Math.round(pct));
+  }
+  function posFromEvent(e) { var r = stage.getBoundingClientRect(); return (e.clientX - r.left) / r.width * 100; }
+  stage.addEventListener('pointerdown', function (e) { if (stage.classList.contains('empty')) return; dragging = true; try { stage.setPointerCapture(e.pointerId); } catch (_) {} setPos(posFromEvent(e)); });
+  stage.addEventListener('pointermove', function (e) { if (dragging) setPos(posFromEvent(e)); });
+  function endDrag() { dragging = false; }
+  stage.addEventListener('pointerup', endDrag);
+  stage.addEventListener('pointercancel', endDrag);
+  knob.addEventListener('keydown', function (e) {
+    var cur = parseFloat(knob.getAttribute('aria-valuenow')) || 50;
+    if (e.key === 'ArrowLeft') { setPos(cur - 5); e.preventDefault(); }
+    if (e.key === 'ArrowRight') { setPos(cur + 5); e.preventDefault(); }
+  });
+
+  /* ---------- actions ---------- */
+  $('#swap').addEventListener('click', function () { $('#fileIn').click(); });
+  $('#emptyBtn').addEventListener('click', function () { $('#fileIn').click(); });
+  $('#fileIn').addEventListener('change', function (e) { loadFile(e.target.files[0]); e.target.value = ''; });
+  $('#logoBtn').addEventListener('click', function () { $('#logoIn').click(); });
+  $('#logoIn').addEventListener('change', function (e) { loadLogo(e.target.files[0]); e.target.value = ''; });
+  $('#logoClear').addEventListener('click', function () { logoImg = null; $('#logoName').textContent = ''; $('#logoClear').hidden = true; $('#logoBtn').textContent = 'Adicionar logo'; schedule(); });
+  $('#farm').addEventListener('input', schedule);
+  $('#pos').addEventListener('change', schedule);
+  $('#reset').addEventListener('click', function () { applyPreset('natural'); toast('Ajustes zerados'); });
+  $('#sheetClose').addEventListener('click', function () { $('#sheet').hidden = true; });
+
+  function slug(s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40); }
+
+  function showFallback(blob) {
+    var url = URL.createObjectURL(blob);
+    $('#sheetImg').src = url;
+    $('#sheet').hidden = false;
+  }
+
+  $('#save').addEventListener('click', function () {
+    if (!prep) { toast('Escolha uma foto primeiro.'); return; }
+    if (raf) { cancelAnimationFrame(raf); draw(); }
+    afterCv.toBlob(function (blob) {
+      if (!blob) { toast('Não consegui gerar a foto.'); return; }
+      var base = slug($('#farm').value) || 'foto';
+      var fname = 'agrostudio-' + base + '.jpg';
+      if (!downloads) { showFallback(blob); return; }
+      downloads.save({ filename: fname, data: blob }).then(function () {
+        toast('Foto salva');
+      }).catch(function (err) {
+        var code = err && err.code;
+        if (code === 'declined') return;
+        showFallback(blob);
+      });
+    }, 'image/jpeg', 0.92);
+  });
+
+  /* ---------- start ---------- */
+  build();
+  setPos(50);
+  syncUI();
+  applyPreset('natural');
+  try { document.fonts.load('700 40px "Barlow Condensed"').then(schedule); } catch (_) {}
+  try {
+    if (window.claude && window.claude.use) {
+      window.claude.use('downloads').then(function (d) { downloads = d || null; }).catch(function () { downloads = null; });
+    }
+  } catch (_) {}
+})();
+</script>
+</body>
+</html>
