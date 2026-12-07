@@ -259,7 +259,7 @@ button.btn.small { min-height: 38px; padding: 9px 12px; font-size: 14px; }
 <script>
 (function () {
   var MAXSIDE = 1600;
-  var DEFAULTS = { clarity: 0, bright: 0, contrast: 0, sat: 0, warm: 0, green: 0, sky: 0, vig: 0, fade: 0, split: 0 };
+  var DEFAULTS = { clarity: 0, bright: 0, contrast: 0, sat: 0, warm: 0, green: 0, sky: 0, vig: 0, fade: 0, split: 0, glow: 0 };
   var SLIDERS = [
     ['clarity', 'Clareza (HDR) / suave', -0.6, 1.5],
     ['bright', 'Brilho', -0.5, 0.5],
@@ -270,6 +270,7 @@ button.btn.small { min-height: 38px; padding: 9px 12px; font-size: 14px; }
     ['sky', 'Azul do céu', -1, 1],
     ['fade', 'Fosco (desbotado)', 0, 1],
     ['split', 'Tom de cinema', 0, 1],
+    ['glow', 'Brilho suave', 0, 1],
     ['vig', 'Cantos escuros', 0, 1]
   ];
   var PRESETS = [
@@ -281,6 +282,9 @@ button.btn.small { min-height: 38px; padding: 9px 12px; font-size: 14px; }
     { id: 'poeira', name: 'Poeira Dourada', p: { warm: 0.4, contrast: -0.1, sat: -0.1, bright: 0.05, vig: 0.25 } },
     { id: 'cinema', name: 'Cinema Campo', p: { split: 0.8, contrast: 0.2, sat: 0.1, vig: 0.3, clarity: 0.2 } },
     { id: 'neblina', name: 'Neblina da Manhã', p: { fade: 0.55, clarity: -0.4, contrast: -0.15, bright: 0.12, warm: 0.1, sat: -0.1 } },
+    { id: 'solforte', name: 'Pôr do Sol Forte', p: { warm: 0.85, sat: 0.35, contrast: 0.25, vig: 0.45, bright: -0.08, split: 0.35, glow: 0.35 } },
+    { id: 'tempestade', name: 'Tempestade', p: { clarity: 1.2, bright: -0.2, contrast: 0.45, sat: -0.4, warm: -0.3, sky: 0.6, vig: 0.6 } },
+    { id: 'colheita', name: 'Colheita Dourada', p: { warm: 0.5, green: -0.4, sat: 0.15, glow: 0.35, fade: 0.12, contrast: 0.1, vig: 0.2 } },
     { id: 'pb', name: 'P&B Campo', p: { sat: -1, contrast: 0.3, clarity: 0.8, vig: 0.3 } }
   ];
 
@@ -337,7 +341,7 @@ button.btn.small { min-height: 38px; padding: 9px 12px; font-size: 14px; }
     var w = pr.w, h = pr.h, src = pr.src, blur = pr.blur;
     var out = new ImageData(w, h), o = out.data;
     var cl = p.clarity * 1.4, br = 1 + p.bright * 0.8, ct = 1 + p.contrast * 0.9, st = 1 + p.sat;
-    var wm = p.warm * 28, gk = p.green, sk = p.sky, vg = p.vig, fd = p.fade, sp = p.split;
+    var wm = p.warm * 28, gk = p.green, sk = p.sky, vg = p.vig, fd = p.fade, sp = p.split, gl = p.glow;
     var cx = w / 2, cy = h / 2, maxd = Math.sqrt(cx * cx + cy * cy);
     var x, y, i, r, g, b, lum, gm, sm, f, sT, dx, dy, dd, t, sw, hw;
     for (y = 0; y < h; y++) {
@@ -358,6 +362,7 @@ button.btn.small { min-height: 38px; padding: 9px 12px; font-size: 14px; }
         r += wm; g += wm * 0.15; b -= wm;
         if (fd) { f = 1 - 0.18 * fd; r = r * f + 40 * fd; g = g * f + 40 * fd; b = b * f + 40 * fd; }
         if (sp) { t = clamp01((0.299 * r + 0.587 * g + 0.114 * b) / 255); sw = 1 - t; hw = t; r += sp * (22 * hw - 22 * sw); g += sp * (8 * hw + 6 * sw); b += sp * (20 * sw - 18 * hw); }
+        if (gl) { r += gl * Math.max(0, blur[i] - 100) * 1.1; g += gl * Math.max(0, blur[i + 1] - 100) * 1.1; b += gl * Math.max(0, blur[i + 2] - 100) * 1.1; }
         if (vg) {
           dx = x - cx; dd = Math.sqrt(dx * dx + dy * dy) / maxd;
           f = 1 - vg * Math.pow(dd, 2.2) * 0.9; r *= f; g *= f; b *= f;
