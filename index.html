@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AgroStudio</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a0c09">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AgroStudio">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
 <style>
 /* Layout: editor de tela cheia. Barra no topo, preview grande no meio, painel da ferramenta e barra de ferramentas embaixo. Tema escuro fixo, acento verde-limao. */
@@ -143,7 +151,7 @@ input[type=range]:focus-visible, button:focus-visible, input[type=color]:focus-v
 <body>
 <div class="app">
   <header class="bar">
-    <div class="brand">Agro<b>Studio</b><small>Versão 5</small></div>
+    <div class="brand">Agro<b>Studio</b><small>Versão 6</small></div>
     <div class="seg" role="tablist" aria-label="Modo">
       <button id="tabEdit" role="tab" aria-selected="true" type="button">Foto</button>
       <button id="tabCollage" role="tab" aria-selected="false" type="button">Colagem</button>
@@ -845,6 +853,7 @@ input[type=range]:focus-visible, button:focus-visible, input[type=color]:focus-v
   setCat('all'); syncFilterUI(); renderToolbar(); showPanel('filters');
   refreshThumbs(); refit();
   try { document.fonts.load('700 20px "Barlow Condensed"'); } catch (_) {}
+  try { if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (_) {}
   try { if (window.claude && window.claude.use) window.claude.use('downloads').then(function (d) { downloads = d || null; }).catch(function () { downloads = null; }); } catch (_) {}
 })();
 </script>
